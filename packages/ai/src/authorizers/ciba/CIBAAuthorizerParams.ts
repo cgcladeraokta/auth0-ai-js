@@ -18,6 +18,11 @@ export type CIBAAuthorizerParams<ToolExecuteArgs extends any[]> = {
   bindingMessage: AuthorizerToolParameter<ToolExecuteArgs>;
 
   /**
+   * The rich authorization details to send to the user.
+   */
+  authorizationDetails?: AuthorizerToolParameter<ToolExecuteArgs>;
+
+  /**
    * The scope to request authorization for.
    */
   scopes: string[];
@@ -45,11 +50,11 @@ export type CIBAAuthorizerParams<ToolExecuteArgs extends any[]> = {
    * Note: The block mode is only useful for development purposes and should not be used in production.
    */
   onAuthorizationRequest?:
-    | OnAuthorizationRequest
-    | ((
-        authReq: CIBAAuthorizationRequest,
-        poll: Promise<TokenSet | undefined>
-      ) => Promise<void>);
+  | OnAuthorizationRequest
+  | ((
+    authReq: CIBAAuthorizationRequest,
+    poll: Promise<TokenSet | undefined>,
+  ) => Promise<void>);
 
   /**
    * AuthContext defines the scope of credential sharing:

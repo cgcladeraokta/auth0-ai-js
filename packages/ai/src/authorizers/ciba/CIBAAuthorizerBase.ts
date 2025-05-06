@@ -40,7 +40,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
 
   constructor(
     auth0: Partial<Auth0ClientParams>,
-    params: CIBAAuthorizerParams<ToolExecuteArgs>
+    params: CIBAAuthorizerParams<ToolExecuteArgs>,
   ) {
     this.auth0 = new AuthenticationClient(Auth0ClientSchema.parse(auth0));
     this.params = {
@@ -53,7 +53,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
       {
         getTTL: (authResponse) =>
           authResponse.expiresIn ? authResponse.expiresIn * 1000 : undefined,
-      }
+      },
     );
 
     this.credentialsStore = new SubStore<TokenSet>(params.store, {
@@ -86,7 +86,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
     } catch (err: any) {
       if (err.error == "invalid_request") {
         throw new UserDoesNotHavePushNotificationsInterrupt(
-          err.error_description
+          err.error_description,
         );
       }
       throw err;
@@ -100,12 +100,17 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
       request_expiry: (this.params.requestExpiry ?? 300).toString(),
       binding_message:
         (await resolveParameter(this.params.bindingMessage, toolContext)) ?? "",
+      authorization_details:
+        (await resolveParameter(
+          this.params.authorizationDetails,
+          toolContext,
+        )) ?? "",
       userId: (await resolveParameter(this.params.userID, toolContext)) ?? "",
     };
   }
 
   private async getCredentialsInternal(
-    authRequest: CIBAAuthorizationRequest
+    authRequest: CIBAAuthorizationRequest,
   ): Promise<TokenSet | undefined> {
     try {
       const elapsedSeconds = Date.now() / 1000 - authRequest.requestedAt;
@@ -113,7 +118,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
       if (elapsedSeconds >= authRequest.expiresIn) {
         throw new AuthorizationRequestExpiredInterrupt(
           "The authorization request has expired.",
-          authRequest
+          authRequest,
         );
       }
 
@@ -128,14 +133,14 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
       if (e.error === "authorization_pending") {
         throw new AuthorizationPendingInterrupt(
           e.error_description,
-          authRequest
+          authRequest,
         );
       }
 
       if (e.error === "slow_down") {
         throw new AuthorizationPollingInterrupt(
           e.error_description,
-          authRequest
+          authRequest,
         );
       }
 
@@ -145,7 +150,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
 
       if (e.error == "invalid_request") {
         throw new UserDoesNotHavePushNotificationsInterrupt(
-          e.error_description
+          e.error_description,
         );
       }
 
@@ -162,7 +167,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
   }
 
   protected async getCredentialsPolling(
-    authRequest: CIBAAuthorizationRequest
+    authRequest: CIBAAuthorizationRequest,
   ): Promise<TokenSet | undefined> {
     let credentials: TokenSet | undefined = undefined;
 
@@ -203,13 +208,13 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
    */
   protect(
     getContext: ContextGetter<ToolExecuteArgs>,
-    execute: (...args: ToolExecuteArgs) => any
+    execute: (...args: ToolExecuteArgs) => any,
   ): (...args: ToolExecuteArgs) => any {
     return async (...args: ToolExecuteArgs) => {
       let authResponse: CIBAAuthorizationRequest | undefined;
       if (asyncLocalStorage.getStore()) {
         throw new Error(
-          "Cannot nest tool calls that require CIBA authorization."
+          "Cannot nest tool calls that require CIBA authorization.",
         );
       }
 
@@ -243,13 +248,13 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
         try {
           credentials = await this.credentialsStore?.get(
             credentialsNS,
-            "credential"
+            "credential",
           );
           if (!credentials) {
             if (interruptMode) {
               authResponse = await this.authResponseStore?.get(
                 authResponseNS,
-                "authResponse"
+                "authResponse",
               );
               if (!authResponse) {
                 //Initial request
@@ -257,7 +262,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
                 await this.authResponseStore?.put(
                   authResponseNS,
                   "authResponse",
-                  authResponse
+                  authResponse,
                 );
               }
               credentials = await this.getCredentials(authResponse);
@@ -268,7 +273,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
               if (typeof this.params.onAuthorizationRequest === "function") {
                 await this.params.onAuthorizationRequest(
                   authResponse,
-                  credentialsPromise
+                  credentialsPromise,
                 );
               }
               credentials = await credentialsPromise;
@@ -278,7 +283,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
               this.credentialsStore?.put(
                 credentialsNS,
                 "credential",
-                credentials
+                credentials,
               );
             }
           }
@@ -304,7 +309,7 @@ export class CIBAAuthorizerBase<ToolExecuteArgs extends any[]> {
   }
 
   protected handleAuthorizationInterrupts(
-    err: AuthorizationPendingInterrupt | AuthorizationPollingInterrupt
+    err: AuthorizationPendingInterrupt | AuthorizationPollingInterrupt,
   ) {
     throw err;
   }
